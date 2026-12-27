@@ -50,3 +50,11 @@ From `agentGuidance/guidance/testing.md` (applies because this repo has a real s
 - **Bug fixes get a regression test.** Write a test that fails without the fix and passes with it (e.g. the DOM shape that `walkNode`, `redactHtml`, or `cleanMarkdown` mishandled), so the *class* of bug can't return. The fix goes in `core.js`; the test goes in the suite.
 - **Don't write speculative tests.** Cover the happy path plus real edge cases — empty/whitespace nodes, null/undefined, and the length boundaries (`MAX_MARKDOWN_LENGTH`, `MAX_HTML_LENGTH`, `MAX_ELEMENTS`) — for functions with actual logic. Skip trivial wrappers and third-party behavior (jsdom, terser).
 - **Mock at boundaries, never the unit under test.** Stub the DOM/environment, not the exported function being exercised; if a test needs to stub the function it is testing, refactor the function instead.
+
+## Markdown Output: Code Fences Must Outgrow Their Content
+
+Applies to the `PRE` and `CODE` cases in `walkNode` (`core.js`) and the matching cases in `combined-clipper.src.js`. Both currently use fixed-length backtick markers around arbitrary page text.
+
+- **Size the fence from the content.** Markdown closes a code span at the first backtick run of the same length, and a fenced block at the first line holding a run at least as long as the opening one. A captured page that shows markdown or shell code therefore ends its code early, and the rest of the page is parsed wrongly. Use one backtick more than the longest run inside the text (minimum 1 for inline code, 3 for blocks).
+- **Pad inline code with one space on each side** when the text starts or ends with a backtick, and turn line breaks inside it into spaces.
+- **Test with content that contains backticks** (an inline single backtick, and a `<pre>` holding a triple-backtick block), and check the result with a real markdown parser rather than by eye. Apply the fix to both files and rebuild, because the shipped bookmarklet is built from `combined-clipper.src.js`, not `core.js`.
